@@ -314,22 +314,32 @@ function exportTable(tableId, format = 'csv', label = 'laporan') {
         return;
     }
 
-    const rows = Array.from(table.querySelectorAll('tr'));
-    const csvContent = rows.map(row => {
-        const cells = Array.from(row.querySelectorAll('th, td'));
-        return cells.map(cell => {
-            const text = cell.innerText.replace(/\s+/g, ' ').trim();
-            return `"${text.replace(/"/g, '""')}"`;
-        }).join(',');
-    }).join('\n');
+    let content = '';
+    let mimeType = 'text/csv';
+    let extension = 'csv';
 
-    const mimeType = format === 'excel' ? 'application/vnd.ms-excel' : 'text/csv';
-    const extension = format === 'excel' ? 'xls' : 'csv';
+    if (format === 'excel') {
+        // Use HTML table markup so Excel opens it as a worksheet, not CSV.
+        const tableHtml = table.outerHTML.replace(/[\n\r]+/g, '');
+        content = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>${tableHtml}</body></html>`;
+        mimeType = 'application/vnd.ms-excel';
+        extension = 'xls';
+    } else {
+        const rows = Array.from(table.querySelectorAll('tr'));
+        content = rows.map(row => {
+            const cells = Array.from(row.querySelectorAll('th, td'));
+            return cells.map(cell => {
+                const text = cell.innerText.replace(/\s+/g, ' ').trim();
+                return `"${text.replace(/"/g, '""')}"`;
+            }).join(',');
+        }).join('\n');
+    }
+
     const safeLabel = label
         ? label.toString().trim().replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase()
         : tableId;
     const fileName = "sakip_"+`${safeLabel || tableId}.${extension}`;
-    const blob = new Blob([csvContent], { type: mimeType });
+    const blob = new Blob([content], { type: mimeType });
 
     if (window.saveAs) {
         saveAs(blob, fileName);

@@ -13,10 +13,19 @@ class HomeController extends Controller{
      * Index Action
      * @return \Illuminate\View\View
      */
-	function index(){
+	function index(Request $request){
 		$user = auth()->user();
+		$periodeId = $request->get('period') ?? getActivePeriod();
+		$periodes = DB::table('periode_evaluasi')
+			->orderBy('tanggal_mulai', 'desc')
+			->orderBy('id', 'desc')
+			->get(['id', 'nama_periode', 'tahun', 'status_periode']);
 		if($user->hasRole('admin')){
-			return view("pages.home.admin");
+			$cards = getDashboardCards($periodeId);
+			$summary = getDashboardSummary($periodeId);
+			$cardsAdata = getDashboardCardsAdata($periodeId);
+			$summaryAdata = getDashboardSummaryAdata($periodeId);
+			return view("pages.home.admin", compact('periodes', 'periodeId', 'cards', 'summary', 'cardsAdata', 'summaryAdata'));
 		}
 		elseif($user->hasRole('operator_pertanian')){
 			return view("pages.home.operator_pertanian");

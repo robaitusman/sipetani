@@ -6,18 +6,43 @@ e.g $arrDataFromDb = $comp_model->fetchData(); //function name
 <?php 
     $pageTitle = "Admin"; // set dynamic page title
 ?>
+@php
+    $periodeId = $periodeId ?? getActivePeriod();
+    $periodes = $periodes ?? collect();
+    $cards = $cards ?? getDashboardCards($periodeId);
+    $summary = $summary ?? getDashboardSummary($periodeId);
+    $cardsAdata = $cardsAdata ?? getDashboardCardsAdata($periodeId);
+    $summaryAdata = $summaryAdata ?? getDashboardSummaryAdata($periodeId);
+@endphp
 @extends($layout)
 @section('title', $pageTitle)
 @section('content')
 <div>
     <div  class="bg-light p-3 mb-3" >
         <div class="container-fluid">
-            <div class="row ">
-                <div class="col comp-grid " >
+            <div class="row justify-content-between align-items-center gap-3">
+                <div class="col">
                     <div class="">
                         <div class="h5 font-weight-bold">Admin</div>
                     </div>
                 </div>
+                @if($periodes->count())
+                <div class="col-md-4">
+                    <form action="{{ url()->current() }}" method="get" class="w-100">
+                        <label class="form-label fw-semibold">Pilih Periode</label>
+                        <select name="period" class="form-select" onchange="this.form.submit()">
+                            @foreach($periodes as $periode)
+                                <option value="{{ $periode->id }}" {{ $periodeId == $periode->id ? 'selected' : '' }}>
+                                    {{ $periode->nama_periode ?? 'Periode ' . $periode->tahun }}
+                                    @if($periode->status_periode === 'active')
+                                        (Aktif)
+                                    @endif
+                                </option>
+                            @endforeach
+                        </select>
+                    </form>
+                </div>
+                @endif
             </div>
         </div>
     </div>
@@ -25,11 +50,7 @@ e.g $arrDataFromDb = $comp_model->fetchData(); //function name
         <div class="container-fluid">
             <div class="row ">
                 <div class="col-12 comp-grid " >
-                    <div class=" ">@php
-                        $periode_id = 1; // atau ambil dari request/session
-                        $cards = getDashboardCards($periode_id);
-                        $summary = getDashboardSummary($periode_id);
-                        @endphp
+                    <div class=" ">
                         {{-- Summary Card --}}
                         <div class="sakip">
                             <div class="row mb-4">
@@ -91,11 +112,7 @@ e.g $arrDataFromDb = $comp_model->fetchData(); //function name
                         </div></div>
                     </div>
                     <div class="col-12 comp-grid " >
-                        <div class=" ">@php
-                            $periode_id = 1; // atau ambil dari request/session
-                            $cardsAdata = getDashboardCardsAdata($periode_id);
-                            $summaryAdata = getDashboardSummaryAdata($periode_id);
-                            @endphp
+                        <div class=" ">
                             {{-- Summary Card Adata --}}
                             <div class="adata">
                                 <div class="row mb-4">
