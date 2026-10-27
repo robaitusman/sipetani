@@ -1230,58 +1230,58 @@ if (!function_exists('getKetahananPanganData')) {
     {
         $data = [];
         
-        // Ambil tanggal transaksi terakhir
-        $latestTransDate = DB::table('komoditas_trans')->max('tanggal');
+        // Ambil tanggal transaksi terakhir langsung dari komoditas_price
+        $latestTransDate = DB::table('komoditas_price')
+            ->whereNotNull('tanggal')
+            ->max('tanggal');
         
         // Card counts
         $data['cards'] = [
             'komoditas' => DB::table('komoditas')->count(),
-            'transaksi_terakhir' => DB::table('komoditas_trans')->whereDate('tanggal', $latestTransDate)->count(),
-            'total_transaksi' => DB::table('komoditas_trans')->count(),
+            'transaksi_terakhir' => $latestTransDate ? DB::table('komoditas_price')->whereDate('tanggal', $latestTransDate)->count() : 0,
+            'total_transaksi' => DB::table('komoditas_price')->distinct('tanggal')->count('tanggal'),
         ];
         
         // Total kebutuhan dan ketersediaan dari data terbaru
-        $latest_data = DB::table('komoditas_price as kp')
-            ->join('komoditas_trans as kt', 'kp.id_trans', '=', 'kt.id')
-            ->where('kt.tanggal', $latestTransDate)
-            ->select(
-                DB::raw('SUM(kp.kebutuhan) as total_kebutuhan'),
-                DB::raw('SUM(kp.ketersediaan) as total_ketersediaan')
-            )
-            ->first();
+        $latest_data = null;
+        if ($latestTransDate) {
+            $latest_data = DB::table('komoditas_price')
+                ->where('tanggal', $latestTransDate)
+                ->select(
+                    DB::raw('SUM(kebutuhan) as total_kebutuhan'),
+                    DB::raw('SUM(ketersediaan) as total_ketersediaan')
+                )
+                ->first();
+        }
             
         $data['total_kebutuhan'] = $latest_data->total_kebutuhan ?? 0;
         $data['total_ketersediaan'] = $latest_data->total_ketersediaan ?? 0;
         $data['tanggal_terakhir'] = $latestTransDate;
         
-        // PERBAIKAN: Grafik per komoditas (harga dari transaksi terbaru)
-        $data['chart_jenis'] = DB::table('komoditas_price as kp')
+        // Grafik per komoditas (harga dari transaksi terbaru)
+        $data['chart_jenis'] = $latestTransDate ? DB::table('komoditas_price as kp')
             ->join('komoditas as k', 'kp.id_komoditas', '=', 'k.id')
-            ->join('komoditas_trans as kt', 'kp.id_trans', '=', 'kt.id')
-            ->select('k.nama', 'kp.harga', 'kp.kebutuhan', 'kp.ketersediaan', 'kt.tanggal')
-            ->where('kt.tanggal', $latestTransDate) // Ambil dari transaksi terbaru
+            ->select('k.nama', 'kp.harga', 'kp.kebutuhan', 'kp.ketersediaan', 'kp.tanggal')
+            ->where('kp.tanggal', $latestTransDate)
             ->orderBy('kp.harga', 'desc')
-            ->get();
+            ->get() : collect();
             
         // Chart trend harga beberapa hari terakhir (jika ada data historis)
         $data['chart_trend'] = DB::table('komoditas_price as kp')
             ->join('komoditas as k', 'kp.id_komoditas', '=', 'k.id')
-            ->join('komoditas_trans as kt', 'kp.id_trans', '=', 'kt.id')
-            ->select('k.nama', 'kp.harga', 'kt.tanggal')
-            ->where('kt.tanggal', '>=', now()->subDays(30)) // 30 hari terakhir
-            ->orderBy('kt.tanggal', 'desc')
+            ->select('k.nama', 'kp.harga', 'kp.tanggal')
+            ->where('kp.tanggal', '>=', now()->subDays(30))
+            ->orderBy('kp.tanggal', 'desc')
             ->orderBy('k.nama')
             ->get();
             
-        // Alternative: Jika ingin harga terbaru per komoditas dari berbagai tanggal
+        // Data per komoditas: harga terbaru per komoditas
         $data['chart_jenis_alternative'] = DB::table('komoditas_price as kp')
             ->join('komoditas as k', 'kp.id_komoditas', '=', 'k.id')
-            ->join('komoditas_trans as kt', 'kp.id_trans', '=', 'kt.id')
-            ->select('k.nama', 'kp.harga', 'kp.kebutuhan', 'kp.ketersediaan', 'kt.tanggal')
+            ->select('k.nama', 'kp.harga', 'kp.kebutuhan', 'kp.ketersediaan', 'kp.tanggal')
             ->whereIn('kp.id', function($query) {
                 $query->select(DB::raw('MAX(kp2.id)'))
                       ->from('komoditas_price as kp2')
-                      ->join('komoditas_trans as kt2', 'kp2.id_trans', '=', 'kt2.id')
                       ->groupBy('kp2.id_komoditas');
             })
             ->orderBy('kp.harga', 'desc')

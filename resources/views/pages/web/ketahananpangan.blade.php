@@ -57,7 +57,7 @@ $data = getKetahananPanganData();
                         <div>
                             <h6>Transaksi Terakhir</h6>
                             <h3>{{ $data['cards']['transaksi_terakhir'] }}</h3>
-                            <small>{{ \Carbon\Carbon::parse($data['tanggal_terakhir'])->format('d/m/Y') }}</small>
+                            <small>{{ !empty($data['tanggal_terakhir']) ? \Carbon\Carbon::parse($data['tanggal_terakhir'])->format('d/m/Y') : '-' }}</small>
                         </div>
                         <div class="align-self-center">
                             <i class="icon dripicons-help fa-2x"></i>
@@ -74,7 +74,7 @@ $data = getKetahananPanganData();
                         <div>
                             <h6>Total Kebutuhan</h6>
                             <h3>{{ number_format($data['total_kebutuhan'], 2) }}</h3>
-                            <small>Data {{ \Carbon\Carbon::parse($data['tanggal_terakhir'])->format('d/m/Y') }}</small>
+                            <small>Data {{ !empty($data['tanggal_terakhir']) ? \Carbon\Carbon::parse($data['tanggal_terakhir'])->format('d/m/Y') : '-' }}</small>
                         </div>
                         <div class="align-self-center">
                             <i class="icon dripicons-help fa-2x"></i>
@@ -91,7 +91,7 @@ $data = getKetahananPanganData();
                         <div>
                             <h6>Total Ketersediaan</h6>
                             <h3>{{ number_format($data['total_ketersediaan'], 2) }}</h3>
-                            <small>Data {{ \Carbon\Carbon::parse($data['tanggal_terakhir'])->format('d/m/Y') }}</small>
+                            <small>Data {{ !empty($data['tanggal_terakhir']) ? \Carbon\Carbon::parse($data['tanggal_terakhir'])->format('d/m/Y') : '-' }}</small>
                         </div>
                         <div class="align-self-center">
                             <i class="icon dripicons-help fa-2x"></i>
