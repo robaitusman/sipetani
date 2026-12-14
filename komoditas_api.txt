@@ -1,0 +1,38 @@
+Komoditas Price API (Basic Auth)
+
+Endpoint:
+GET https://sipetani.blitarkota.go.id/api/komoditas-price/latest
+
+Auth:
+Basic Auth (email/username dan password user di tabel aauth_users)
+
+Deskripsi:
+Mengembalikan data harga komoditas untuk tanggal terbaru (max tanggal di komoditas_price),
+di-join dengan tabel komoditas untuk nama.
+
+Contoh:
+curl -u email@domain.com:password https://sipetani.blitarkota.go.id/api/komoditas-price/latest
+
+Response (JSON):
+{
+  "tanggal": "YYYY-MM-DD",
+  "data": [
+    {
+      "id_komoditas": 1,
+      "nama": "Beras",
+      "tanggal": "YYYY-MM-DD",
+      "kebutuhan": 0,
+      "ketersediaan": 0,
+      "harga": 0,
+      "id_trans": 0
+    }
+  ]
+}
+
+Instruksi Postman:
+1) Method: GET
+2) URL: https://sipetani.blitarkota.go.id/api/komoditas-price/latest
+3) Authorization: Basic Auth
+4) Username: email/username user
+5) Password: password user
+6) Klik Send
