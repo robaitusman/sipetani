@@ -185,4 +185,12 @@ class AuthController extends Controller{
             ->withInput($request->only('email'))
             ->withErrors(['email' => trans($response)]);
     }
+
+    /**
+     * Return authenticated API user.
+     */
+    public function apiUser(Request $request)
+    {
+        return $request->user();
+    }
 }
