@@ -112,6 +112,18 @@ class Uploader
      */
 	public $fieldName = "";
 
+	/**
+	 * Dangerous/executable extensions that must never be uploaded
+	 * @var array
+	 */
+	private $blockedExtensions = [
+		'php', 'php3', 'php4', 'php5', 'php7', 'php8',
+		'phtml', 'phar', 'phps', 'pht', 'pgif', 'shtml',
+		'htaccess', 'htpasswd', 'ini', 'cgi', 'pl', 'py',
+		'sh', 'bash', 'bat', 'cmd', 'exe', 'dll', 'jsp',
+		'asp', 'aspx', 'cfm', 'svg'
+	];
+
 	function __construct($fieldName = null)
 	{
 		$this->fieldName = $fieldName;
@@ -150,28 +162,75 @@ class Uploader
 		$this->request = $request;
 		if (!$this->request->hasFile("file")) {
 			$errors[] = "no file selected for upload";
-		}
-
-		$rules = [
-			"file.*" => "file|required|max:{$this->maxFileSize}|mimes:{$this->allowedExtensions}",
-		];
-
-		$validator = Validator::make($this->request->all(), $rules);
-
-		if ($validator->fails()) {
-			$errors[] = validationErrorsToString($validator->errors());
+			return $errors;
 		}
 
 		$files = $request->file('file');
-
 		if (!is_array($files)) {
 			$files = array($files);
 		}
 
 		if (count($files) > $this->fileLimit) {
 			$errors[] = "Maximum number of files ({$this->fileLimit}) exceeded";
+			return $errors;
 		}
+
+		$allowedExts = $this->getAllowedExtensionsArray();
+
+		// Normalize both single file and file[] into an array so "files.*" always runs.
+		$rules = [
+			"files" => "required|array",
+			"files.*" => "file|required|max:{$this->maxFileSize}|mimes:{$this->allowedExtensions}",
+		];
+
+		$validator = Validator::make(['files' => $files], $rules);
+
+		if ($validator->fails()) {
+			$errors[] = validationErrorsToString($validator->errors());
+		}
+
+		foreach ($files as $file) {
+			if (!$file || !$file->isValid()) {
+				$errors[] = "Invalid uploaded file";
+				continue;
+			}
+
+			$clientExt = strtolower($file->getClientOriginalExtension());
+			$guessedExt = strtolower((string) $file->guessExtension());
+			$originalName = strtolower((string) $file->getClientOriginalName());
+
+			if (
+				$clientExt === '' ||
+				in_array($clientExt, $this->blockedExtensions, true) ||
+				!in_array($clientExt, $allowedExts, true)
+			) {
+				$errors[] = "File extension .$clientExt is not allowed";
+				continue;
+			}
+
+			if ($guessedExt !== '' && in_array($guessedExt, $this->blockedExtensions, true)) {
+				$errors[] = "Detected file type .$guessedExt is not allowed";
+				continue;
+			}
+
+			if (str_contains($originalName, "\0")) {
+				$errors[] = "Invalid file name";
+			}
+		}
+
 		return $errors;
+	}
+
+	/**
+	 * Parse allowed extensions into a normalized lowercase array
+	 * @return array
+	 */
+	private function getAllowedExtensionsArray()
+	{
+		$exts = array_map('trim', explode(',', strtolower((string) $this->allowedExtensions)));
+		return array_values(array_filter($exts, function ($ext) {
+			return $ext !== '' && !in_array($ext, $this->blockedExtensions, true);
+		}));
 	}
 
 
@@ -242,9 +301,17 @@ class Uploader
 	{
 		$file = trim($file);
 		if($file){
-			$tmpFile = public_path($file);
-			if(File::exists($tmpFile)){
-				$fileName = basename($tmpFile);
+			$fileName = basename($file);
+			$tempDirPath = realpath(public_path($this->tempDir));
+			$tmpFile = $tempDirPath ? realpath($tempDirPath . DIRECTORY_SEPARATOR . $fileName) : false;
+
+			if($tmpFile && $tempDirPath && str_starts_with($tmpFile, $tempDirPath . DIRECTORY_SEPARATOR) && File::exists($tmpFile)){
+				$ext = strtolower(pathinfo($tmpFile, PATHINFO_EXTENSION));
+				$allowedExts = $this->getAllowedExtensionsArray();
+				if (in_array($ext, $this->blockedExtensions, true) || !in_array($ext, $allowedExts, true)) {
+					return $file;
+				}
+
 				$newFilePath = $this->path_combine([$this->uploadDir, $fileName]);
 				$newFile = public_path($newFilePath);
 				$movedFile = File::move($tmpFile, $newFile);

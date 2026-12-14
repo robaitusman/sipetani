@@ -798,9 +798,9 @@ Route::get('componentsdata/barchart_jumlahperkelurahan',  function(Request $requ
 )->middleware(['auth']);
 
 
-Route::post('fileuploader/upload/{fieldname}', 'FileUploaderController@upload');
-Route::post('fileuploader/s3upload/{fieldname}', 'FileUploaderController@s3upload');
-Route::post('fileuploader/remove_temp_file', 'FileUploaderController@remove_temp_file');
+Route::post('fileuploader/upload/{fieldname}', 'FileUploaderController@upload')->middleware(['auth']);
+Route::post('fileuploader/s3upload/{fieldname}', 'FileUploaderController@s3upload')->middleware(['auth']);
+Route::post('fileuploader/remove_temp_file', 'FileUploaderController@remove_temp_file')->middleware(['auth']);
 
 
 /**
